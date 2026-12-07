@@ -1,0 +1,29 @@
+@startuml deployment_diagram
+skinparam monochrome true
+skinparam shadowing false
+
+node "Cloud VM / Developer Host <<device>>" as host {
+  node "Docker Engine <<executionEnvironment>>" as docker {
+    node "cloudmarket-order-service (Node.js 20 Runtime) <<executionEnvironment>>" as container {
+      artifact "docker-compose.yml <<artifact>>" as compose
+      artifact "cloudmarket-order-service:1.0 <<artifact>>" as app {
+        component "WebAPI & OrderController"
+        component "CreateOrderUseCase (Application)"
+        component "InMemoryEventBus (Messaging)"
+        component "InventoryReservationConsumer"
+        component "CustomerNotificationConsumer"
+      }
+    }
+  }
+}
+
+node "External Payment Gateway <<device>>" as payment_ext
+node "External Email/Push Provider <<device>>" as notify_ext
+
+actor "Client / API Consumer" as client
+
+client --> container : HTTPS / REST (TCP 3000)
+container --> payment_ext : HTTPS / TLS (TCP 443)
+container --> notify_ext : SMTP / HTTPS (TCP 443)
+
+@enduml

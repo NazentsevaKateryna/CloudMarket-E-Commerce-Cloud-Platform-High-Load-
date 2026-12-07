@@ -1,0 +1,20 @@
+version: "3.9"
+
+services:
+  cloudmarket-order-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cloudmarket-order-service
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - EVENT_BUS_MODE=in-memory
+    ports:
+      - "3000:3000"
+    networks:
+      - cloudmarket-net
+
+networks:
+  cloudmarket-net:
+    driver: bridge
