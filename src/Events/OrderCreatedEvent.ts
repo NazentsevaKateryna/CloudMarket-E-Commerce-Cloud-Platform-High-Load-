@@ -1,4 +1,4 @@
-import { IDomainEvent } from './IDomainEvent';
+import { IDomainEvent } from "./IDomainEvent";
 
 export interface OrderCreatedItemPayload {
   readonly productId: string;
@@ -7,12 +7,11 @@ export interface OrderCreatedItemPayload {
 }
 
 export class OrderCreatedEvent implements IDomainEvent {
-  public readonly eventType = 'OrderCreatedEvent';
-
+  public readonly eventType = "OrderCreatedEvent";
   constructor(
     public readonly eventId: string,
     public readonly occurredAt: string,
-    public readonly aggregateId: string, // orderId
+    public readonly aggregateId: string,
     public readonly customerId: string,
     public readonly totalAmount: number,
     public readonly currency: string,
