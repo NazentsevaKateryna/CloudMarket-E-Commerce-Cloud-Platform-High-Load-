@@ -1,9 +1,10 @@
 import { OrderCreatedEvent } from '../../Events/OrderCreatedEvent';
 import { ProcessedEventsStore } from '../ProcessedEventsStore';
 
-export class InventoryReservationConsumer {
-  public readonly consumerName = 'InventoryReservationConsumer';
-  public readonly reservedOrders: string[] = [];
+export class CustomerNotificationConsumer {
+  public readonly consumerName = 'CustomerNotificationConsumer';
+  public readonly sentNotifications: string[] = [];
+  public simulateFailure = false;
 
   constructor(private readonly processedStore: ProcessedEventsStore) {}
 
@@ -15,12 +16,16 @@ export class InventoryReservationConsumer {
       return;
     }
 
-    // Зміна стану (резервування товарів на складі) + фіксація EventId
-    this.reservedOrders.push(event.aggregateId);
+    if (this.simulateFailure) {
+      throw new Error('SMTP/Push gateway timeout');
+    }
+
+    // Зміна стану (фіксація відправленого сповіщення) + запис EventId
+    this.sentNotifications.push(event.aggregateId);
     this.processedStore.markProcessed(this.consumerName, event.eventId);
 
     console.log(
-      `[${this.consumerName}] Stock reserved for orderId=${event.aggregateId}, items=${event.items.length}`
+      `[${this.consumerName}] Notification sent to customerId=${event.customerId} for orderId=${event.aggregateId}`
     );
   }
 }
