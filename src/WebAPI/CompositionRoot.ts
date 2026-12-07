@@ -1,31 +1,31 @@
-import { InMemoryOrderRepository } from '../Infrastructure/Repositories/InMemoryOrderRepository';
-import { FakePaymentGatewayAdapter } from '../Infrastructure/Adapters/FakePaymentGatewayAdapter';
-import { CreateOrderUseCase } from '../Application/UseCases/CreateOrderUseCase';
-import { OrderController } from './Controllers/OrderController';
+import { OrderCreatedEvent } from '../../Events/OrderCreatedEvent';
+import { ProcessedEventsStore } from '../ProcessedEventsStore';
 
-/**
- * Composition Root (Композиційний корінь).
- * Єдине місце в системі, яке знає про конкретні реалізації адаптерів і фабрикує екземпляри.
- */
-export class ServiceContainer {
-  // Singleton: спільний стан сховища в пам'яті на весь процес виконання
-  private static inMemoryOrderRepo = new InMemoryOrderRepository();
+export class CustomerNotificationConsumer {
+  public readonly consumerName = 'CustomerNotificationConsumer';
+  public readonly sentNotifications: string[] = [];
+  public simulateFailure = false;
 
-  // Transient: створюється наново на кожен виклик, оскільки не містить стану
-  public static getPaymentGateway(): FakePaymentGatewayAdapter {
-    return new FakePaymentGatewayAdapter();
-  }
+  constructor(private readonly processedStore: ProcessedEventsStore) {}
 
-  // Scoped: типовий вибір для сценарію використання на час одного запиту
-  public static getCreateOrderUseCase(): CreateOrderUseCase {
-    return new CreateOrderUseCase(
-      this.inMemoryOrderRepo,
-      this.getPaymentGateway()
+  public async handle(event: OrderCreatedEvent): Promise<void> {
+    if (this.processedStore.hasProcessed(this.consumerName, event.eventId)) {
+      console.log(
+        `[${this.consumerName}] Duplicate event skipped: eventId=${event.eventId}`
+      );
+      return;
+    }
+
+    if (this.simulateFailure) {
+      throw new Error('SMTP/Push gateway timeout');
+    }
+
+    // Зміна стану (фіксація відправленого сповіщення) + запис EventId
+    this.sentNotifications.push(event.aggregateId);
+    this.processedStore.markProcessed(this.consumerName, event.eventId);
+
+    console.log(
+      `[${this.consumerName}] Notification sent to customerId=${event.customerId} for orderId=${event.aggregateId}`
     );
-  }
-
-  // Scoped / Transient: точка входу API контролера
-  public static getOrderController(): OrderController {
-    return new OrderController(this.getCreateOrderUseCase());
   }
 }
